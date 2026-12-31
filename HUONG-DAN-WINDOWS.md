@@ -7,7 +7,7 @@
 2. Cài Git for Windows (https://git-scm.com/download/win) và GitHub CLI (https://cli.github.com/). Mở lại cửa sổ Explorer sau khi cài.
 3. Đăng ký hoặc đăng nhập GitHub trên trình duyệt. Bấm đúp BUILD-IPA-WINDOWS.cmd. Chọn Y nếu đồng ý tạo một repository PRIVATE và đưa mã nguồn app vào đó. Đăng nhập GitHub theo yêu cầu; KHÔNG nhập Apple ID vào GitHub.
 4. Script tự tạo repository private, đẩy mã nguồn và mở tab Actions. Job "Build AURA+ IPA" sẽ tự chạy trên macOS. Nếu chưa chạy, chọn workflow đó và bấm Run workflow.
-5. Khi job màu xanh, mở lần chạy, cuộn tới Artifacts, tải AURA-plus-IPA-unsigned và giải nén. Bên trong là AURA-plus-unsigned.ipa.
+5. Khi job màu xanh, mở lần chạy, cuộn tới Artifacts, tải AURA-plus-1.1-IPA-unsigned và giải nén. Bên trong là AURA-plus-1.1-unsigned.ipa.
 6. Nếu gặp lỗi đỏ, gửi log lỗi build cho ChatGPT. Lần build đầu chưa được thử trên macOS nên có thể cần điều chỉnh mã.
 
 Cước: repo private dùng quota GitHub Actions của tài khoản; macOS tiêu tốn quota nhiều hơn Linux. Kiểm tra Billing & licensing / Actions trước khi chạy. Không có bí mật, Apple ID, chứng chỉ hay dữ liệu tiến độ thực tế trong source. Không đưa tệp backup cá nhân lên GitHub.
@@ -20,7 +20,7 @@ Cước: repo private dùng quota GitHub Actions của tài khoản; macOS tiêu
 ## Ký và cài IPA vào iPhone
 1. Tải Sideloadly từ https://sideloadly.io/ trên Windows. Cài iTunes và iCloud theo liên kết chính thức do trang Sideloadly hướng dẫn.
 2. Cắm iPhone qua USB, mở khóa, chọn Trust nếu được hỏi.
-3. Mở Sideloadly, chọn thiết bị, kéo AURA-plus-unsigned.ipa vào app. Dùng Apple Account cá nhân trong công cụ ký trên máy của bạn. Không gửi mật khẩu hoặc mã xác minh cho ChatGPT, và không đưa lên GitHub.
+3. Mở Sideloadly, chọn thiết bị, kéo AURA-plus-1.1-unsigned.ipa vào app. Dùng Apple Account cá nhân trong công cụ ký trên máy của bạn. Không gửi mật khẩu hoặc mã xác minh cho ChatGPT, và không đưa lên GitHub.
 4. Bấm Start. Trên iPhone, nếu được yêu cầu, tin cậy hồ sơ nhà phát triển và bật Developer Mode trong Settings > Privacy & Security. Mở AURA+, chọn Lịch nhiệm vụ > Bật thông báo nhiệm vụ. Thử chuông khi khóa màn hình.
 5. Tài khoản miễn phí thường phải ký lại mỗi 7 ngày. Có thể thử bật auto-refresh của Sideloadly; cần máy tính có thể kết nối iPhone để ký lại. Không cần App Store. Đừng xóa app khi cập nhật nếu muốn bảo toàn dữ liệu; giữ cùng tài khoản và bundle ID, và xuất backup định kỳ.
 

@@ -23,11 +23,16 @@ const AuraNative=(()=>{
  function queue(){clearTimeout(timer);timer=setTimeout(()=>sync(),200)}
  function update(v){enabled=!!v.enabled;status=v.message||status;const e=document.getElementById('native-status');if(e)e.textContent=status;const a=document.getElementById('native-enable'),b=document.getElementById('native-disable'),t=document.getElementById('native-test');if(a)a.hidden=enabled;if(b)b.hidden=!enabled;if(t)t.hidden=!enabled;if(v.sync)sync(true)}
  window.auraNativeStatus=update;
+ let ota={revision:1,pending:false,busy:false,message:'Đang kiểm tra cập nhật…'};
+ window.auraOTAStatus=v=>{ota=v;document.querySelectorAll('[data-ota-status]').forEach(e=>e.textContent=ota.message);document.querySelectorAll('[data-ota-apply]').forEach(e=>e.hidden=!ota.pending);document.querySelectorAll('[data-ota-check]').forEach(e=>e.disabled=ota.busy)};
+ function otaMarkup(){return '<div class="schedule-calendar" style="margin-top:12px"><strong>Cập nhật AURA+ 1.1</strong><p class="hint" data-ota-status>'+String(ota.message).replace(/[<>&]/g,'')+'</p><button class="primary" type="button" data-ota-check '+(ota.busy?'disabled':'')+'>Kiểm tra cập nhật</button><button class="secondary" type="button" data-ota-apply '+(ota.pending?'':'hidden')+'>Áp dụng bản đã tải</button><button class="secondary" type="button" data-ota-rollback>Khôi phục giao diện gốc</button><p class="hint">Cập nhật giao diện và nội dung qua Internet; dữ liệu vẫn lưu trên iPhone.</p></div>'}
+ document.addEventListener('click',e=>{if(e.target.closest('[data-ota-check]'))post('otaCheck');if(e.target.closest('[data-ota-apply]'))post('otaApply');if(e.target.closest('[data-ota-rollback]')&&confirm('Quay về giao diện đi kèm? Tiến độ được giữ nguyên.'))post('otaRollback')});
+
  window.auraNativeNotification=()=>{if(typeof navigate==='function')navigate('quests')};
  function markup(){return '<div class="schedule-calendar"><strong>Thông báo iPhone</strong><p class="hint" id="native-status">'+status+'</p><button type="button" class="primary" id="native-enable" '+(enabled?'hidden':'')+'>Bật thông báo nhiệm vụ</button><button type="button" class="secondary" id="native-test" '+(enabled?'':'hidden')+'>Thử chuông sau 5 giây</button><button type="button" class="secondary" id="native-disable" '+(enabled?'':'hidden')+'>Tắt thông báo nhiệm vụ</button><p class="hint">Thông báo được đặt trực tiếp trong iOS, không cần Internet hay Lịch iPhone. Âm báo tùy chỉnh theo Cài đặt AURA+.</p></div>'}
  document.addEventListener('click',e=>{if(e.target.closest('#native-enable'))post('enable');if(e.target.closest('#native-disable'))post('disable');if(e.target.closest('#native-test')){const p=prefs();post('test',{seconds:[5,10,20].includes(+p.reminderSeconds)?+p.reminderSeconds:10,sound:p.enabled!==false&&p.kinds?.reminder!==false})}});
  function share(name,value){post('export',{name,value})}
- function init(){post('status');if(enabled)sync(true)}
+ function init(){post('status');if(enabled)sync(true);if(document.getElementById('main')?.children.length)post('webReady')}
  document.addEventListener('DOMContentLoaded',init);document.addEventListener('change',queue);document.addEventListener('visibilitychange',()=>{if(!document.hidden)post('status')});
- return {load,persist,queue,sync,markup,share,events}
+ return {load,persist,queue,sync,markup,otaMarkup,share,events}
 })();

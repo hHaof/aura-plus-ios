@@ -4,7 +4,10 @@ on:
   push:
     branches: [main]
     paths:
-      - 'AURA/**'
+      - 'AURA/AppDelegate.swift'
+      - 'AURA/Info.plist'
+      - 'AURA/Assets.xcassets/**'
+      - 'AURA/Sounds/**'
       - 'AURA.xcodeproj/**'
       - '.github/workflows/build-ipa.yml'
 permissions:
@@ -14,7 +17,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 20
     steps:
-      - name: Checkout private project
+      - name: Checkout project
         uses: actions/checkout@v4
       - name: Build iPhone arm64 application (unsigned)
         shell: bash
@@ -39,12 +42,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa/Payload" "$GITHUB_WORKSPACE/output"
           ditto "$APP" "$RUNNER_TEMP/ipa/Payload/AURA.app"
           cd "$RUNNER_TEMP/ipa"
-          /usr/bin/zip -qry "$GITHUB_WORKSPACE/output/AURA-plus-unsigned.ipa" Payload
-          /usr/bin/unzip -t "$GITHUB_WORKSPACE/output/AURA-plus-unsigned.ipa"
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/output/AURA-plus-1.1-unsigned.ipa" Payload
+          /usr/bin/unzip -t "$GITHUB_WORKSPACE/output/AURA-plus-1.1-unsigned.ipa"
       - name: Downloadable IPA
         uses: actions/upload-artifact@v4
         with:
-          name: AURA-plus-IPA-unsigned
-          path: output/AURA-plus-unsigned.ipa
+          name: AURA-plus-1.1-IPA-unsigned
+          path: output/AURA-plus-1.1-unsigned.ipa
           if-no-files-found: error
           retention-days: 7

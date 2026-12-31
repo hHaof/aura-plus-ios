@@ -21,3 +21,11 @@
 - Giờ, bật/tắt từng nhiệm vụ và thời lượng âm được chuyển qua native bridge. Tối đa 63 lịch lặp (chừa 1 chuông thử); nếu thêm quá nhiều bài tập, giảm số lịch nhắc. Thông báo không cần Internet. Khi thay đổi giờ, mở app để cập nhật lịch hệ thống.
 - Giao diện được tái sử dụng, không phải toàn bộ màn hình SwiftUI viết lại. Native lưu bản sao JSON trong Application Support.
 - Các kiểm tra JavaScript, tài nguyên, tệp âm thanh và cấu trúc dự án đã thực hiện trên Linux; chưa có Xcode build/simulator test, chưa ký IPA, chưa kiểm thử phần thông báo trên thiết bị thật.
+
+## AURA+ 1.1 — OTA giao diện và nội dung
+- Cài đè IPA 1.1 bằng cùng Apple Account và bundle ID; sao lưu tiến độ trước.
+- Khi mở app có Internet, iOS kiểm tra manifest tại repository hHaof/aura-plus-ios, xác thực kích thước và SHA-256 từng tệp; chỉ tải những tài nguyên mới. Áp dụng khi mở lại app hoặc tại Cài đặt > Cập nhật AURA+ > Áp dụng bản đã tải.
+- App chỉ tải web assets từ repo cố định qua HTTPS; dữ liệu riêng/XP không được gửi lên GitHub. Manifest và checksum được tin cậy theo quyền ghi repo GitHub (không phải chữ ký số riêng).
+- Phát hành cập nhật: sửa các tệp trong AURA/Web, chạy `python scripts/make-ota-manifest.py <revision-moi>` (số tăng dần), commit tất cả Web assets và ota/manifest.json cùng lúc. Không sửa hoặc đổi tên bridge native.js tùy tiện. Các thay đổi native Swift, entitlements, âm thanh đặt lịch nằm trong IPA vẫn cần build và ký lại.
+- Khi offline, bản đã tải đầy đủ vẫn chạy. Có nút khôi phục giao diện gốc; bản không khởi động được sẽ bị bỏ qua. Việc ký cá nhân 7 ngày không được OTA thay thế.
+- Không commit bản sao lưu tiến độ, thông tin Apple ID hoặc khóa bí mật lên repo public.

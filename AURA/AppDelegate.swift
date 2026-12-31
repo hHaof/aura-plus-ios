@@ -1,6 +1,7 @@
 import UIKit
 import WebKit
 import UserNotifications
+import CryptoKit
 
 @main final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
@@ -25,6 +26,20 @@ final class AuraController: UIViewController, WKNavigationDelegate, WKScriptMess
     private var ready = false
     private var openTasksWhenReady = false
     private var scheduleVersion = 0
+    private struct OTAFile: Codable { let path: String; let sha256: String; let bytes: Int }
+    private struct OTAManifest: Codable { let revision: Int; let minNative: Int; let files: [OTAFile] }
+    private let nativeBuild = 2
+    private let bundledRevision = 1
+    private let otaBase = URL(string: "https://raw.githubusercontent.com/hHaof/aura-plus-ios/main/")!
+    private var activeRevision = 1
+    private var webRoot: URL?
+    private var checkingUpdate = false
+    private var checkedOnLaunch = false
+    private var webReady = false
+    private var pageGeneration = 0
+    private var lastOTAStatus = "Đang dùng bản đi kèm."
+    private var otaDirectory: URL { directory.appendingPathComponent("OTA", isDirectory: true) }
+    private var bundledWeb: URL { Bundle.main.resourceURL!.appendingPathComponent("Web", isDirectory: true) }
     private let storageKeys = ["life-rpg-hao-v1", "life-rpg-notifications-v1"]
     private var enabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
     private var directory: URL {
@@ -45,10 +60,8 @@ final class AuraController: UIViewController, WKNavigationDelegate, WKScriptMess
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.setURLSchemeHandler(self, forURLScheme: "aura")
         let content = configuration.userContentController
-        var stored: [String: String] = [:]
-        for key in storageKeys { stored[key] = load(key) }
-        let boot = "window.__auraSaved=" + json(stored) + ";window.__auraEnabled=" + (enabled ? "true" : "false") + ";"
-        content.addUserScript(WKUserScript(source: boot, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        selectWebOnLaunch()
+        installBootScript(content)
         content.add(self, name: "aura")
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = self
@@ -60,12 +73,14 @@ final class AuraController: UIViewController, WKNavigationDelegate, WKScriptMess
         view.scrollView.pinchGestureRecognizer?.isEnabled = false
         web = view
         self.view = view
-        view.load(URLRequest(url: URL(string: "aura://app/index.html")!))
+        reloadWeb()
     }
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         ready = true
         refreshStatus()
+        sendOTAStatus()
+        if !checkedOnLaunch { checkedOnLaunch = true; Task { await checkUpdate(manual: false) } }
         if openTasksWhenReady { openTasksWhenReady = false; showTasks() }
     }
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -74,7 +89,7 @@ final class AuraController: UIViewController, WKNavigationDelegate, WKScriptMess
     }
     func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
         guard let url = urlSchemeTask.request.url, url.host == "app",
-              let root = Bundle.main.resourceURL?.appendingPathComponent("Web", isDirectory: true) else {
+              let root = webRoot else {
             urlSchemeTask.didFailWithError(URLError(.badURL)); return
         }
         let path = url.path == "/" ? "/index.html" : url.path
@@ -109,7 +124,11 @@ final class AuraController: UIViewController, WKNavigationDelegate, WKScriptMess
             UserDefaults.standard.set(false, forKey: enabledKey)
             removeOwned()
             report(false, "Đã tắt thông báo nhiệm vụ.")
-        case "status": refreshStatus()
+        case "status": refreshStatus(); sendOTAStatus()
+        case "webReady": webReady = true; sendOTAStatus()
+        case "otaCheck": Task { await checkUpdate(manual: true) }
+        case "otaApply": applyPending()
+        case "otaRollback": revertBundled(message: "Đã quay về giao diện đi kèm app.")
         case "schedule": schedule(body)
         case "test": test(body)
         case "export":
@@ -117,6 +136,144 @@ final class AuraController: UIViewController, WKNavigationDelegate, WKScriptMess
             export(data, name: body["name"] as? String ?? "AURA-plus.json")
         default: break
         }
+    }
+    // OTA is restricted to the owner's GitHub repository and web resources.
+    // No native binary, entitlements, or user records are downloaded or uploaded.
+    private func installBootScript(_ content: WKUserContentController) {
+        var stored: [String: String] = [:]
+        for key in storageKeys { stored[key] = load(key) }
+        let boot = "window.__auraSaved=" + json(stored) + ";window.__auraEnabled=" + (enabled ? "true" : "false") + ";window.__auraNativeBuild=2;"
+        content.removeAllUserScripts()
+        content.addUserScript(WKUserScript(source: boot, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+    private func digest(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
+    private func validPath(_ path: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        guard !parts.isEmpty, path.utf8.count <= 200, parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && $0.range(of: "^[A-Za-z0-9_.-]+$", options: .regularExpression) != nil }) else { return false }
+        return ["html","js","css","json","png","webp","m4a"].contains((path as NSString).pathExtension.lowercased())
+    }
+    private func validManifest(_ m: OTAManifest) -> Bool {
+        guard m.revision >= bundledRevision, m.revision <= 1_000_000, m.minNative >= 1, m.minNative <= nativeBuild,
+              (1...200).contains(m.files.count), Set(m.files.map { $0.path }).count == m.files.count else { return false }
+        let required = Set(["index.html","native.js","app.js","schedule.js","notify.js","style.css","pro.css"])
+        guard required.isSubset(of: Set(m.files.map { $0.path })) else { return false }
+        return m.files.allSatisfy { validPath($0.path) && (1...6_000_000).contains($0.bytes) && $0.sha256.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil } && m.files.reduce(0) { $0 + $1.bytes } <= 25_000_000
+    }
+    private func revisionRoot(_ rev: Int) -> URL { otaDirectory.appendingPathComponent("r" + String(rev), isDirectory: true) }
+    private func verifiedRoot(_ rev: Int) -> URL? {
+        guard rev > bundledRevision else { return nil }
+        let root = revisionRoot(rev)
+        guard let md = try? Data(contentsOf: root.appendingPathComponent("ota-manifest.json")),
+              let m = try? JSONDecoder().decode(OTAManifest.self, from: md), m.revision == rev, validManifest(m) else { return nil }
+        for f in m.files {
+            guard let data = try? Data(contentsOf: root.appendingPathComponent(f.path)), data.count == f.bytes, digest(data) == f.sha256 else { return nil }
+        }
+        return root
+    }
+    private func selectWebOnLaunch() {
+        let prefs = UserDefaults.standard
+        let pending = prefs.integer(forKey: "AuraOTAPending")
+        let active = prefs.integer(forKey: "AuraOTAActive")
+        if pending > active, let root = verifiedRoot(pending) {
+            activeRevision = pending; webRoot = root
+            prefs.set(pending, forKey: "AuraOTAActive")
+            prefs.removeObject(forKey: "AuraOTAPending")
+        } else if let root = verifiedRoot(active) {
+            activeRevision = active; webRoot = root
+        } else {
+            activeRevision = bundledRevision; webRoot = bundledWeb
+            prefs.removeObject(forKey: "AuraOTAActive")
+            prefs.removeObject(forKey: "AuraOTAPending")
+        }
+        lastOTAStatus = "Bản nội dung r" + String(activeRevision) + " · dùng offline"
+    }
+    private func reloadWeb() {
+        ready = false; webReady = false; pageGeneration += 1
+        let generation = pageGeneration
+        installBootScript(web.configuration.userContentController)
+        web.load(URLRequest(url: URL(string: "aura://app/index.html")!, cachePolicy: .reloadIgnoringLocalCacheData))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 18) { [weak self] in
+            guard let self = self, self.pageGeneration == generation, !self.webReady, self.activeRevision > self.bundledRevision else { return }
+            self.revertBundled(message: "Bản cập nhật không khởi động được. Đã khôi phục giao diện đi kèm.")
+        }
+    }
+    private func sendOTAStatus() {
+        let pending = UserDefaults.standard.integer(forKey: "AuraOTAPending")
+        let data: [String: Any] = ["revision":activeRevision, "pending":pending > activeRevision, "busy":checkingUpdate, "message":lastOTAStatus]
+        web?.evaluateJavaScript("window.auraOTAStatus?.(" + json(data) + ")")
+    }
+    private func otaGet(_ path: String, limit: Int) async throws -> Data {
+        let url = otaBase.appendingPathComponent(path)
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+        req.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        let config = URLSessionConfiguration.ephemeral
+        config.httpShouldSetCookies = false
+        config.urlCache = nil
+        let session = URLSession(configuration: config)
+        defer { session.finishTasksAndInvalidate() }
+        let (data, response) = try await session.data(for: req)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200, http.url?.scheme == "https", http.url?.host == "raw.githubusercontent.com", data.count <= limit else { throw URLError(.badServerResponse) }
+        return data
+    }
+    private func checkUpdate(manual: Bool) async {
+        guard !checkingUpdate else { return }
+        checkingUpdate = true
+        lastOTAStatus = "Đang kiểm tra cập nhật…"; sendOTAStatus()
+        defer { checkingUpdate = false; sendOTAStatus() }
+        let fm = FileManager.default
+        var stage: URL?
+        do {
+            let md = try await otaGet("ota/manifest.json", limit: 150_000)
+            let m = try JSONDecoder().decode(OTAManifest.self, from: md)
+            if m.minNative > nativeBuild { lastOTAStatus = "Phiên bản này cần IPA mới."; return }
+            guard validManifest(m) else { throw URLError(.cannotDecodeContentData) }
+            guard m.revision > max(activeRevision, UserDefaults.standard.integer(forKey: "AuraOTABlocked")) else { lastOTAStatus = "Đang dùng bản mới nhất · r" + String(activeRevision); return }
+            if verifiedRoot(m.revision) != nil {
+                UserDefaults.standard.set(m.revision, forKey: "AuraOTAPending")
+                lastOTAStatus = "Bản r" + String(m.revision) + " đã tải. Áp dụng ngay hoặc mở lại app."
+                return
+            }
+            let target = revisionRoot(m.revision)
+            let temp = otaDirectory.appendingPathComponent("stage-" + UUID().uuidString, isDirectory: true)
+            stage = temp
+            try fm.createDirectory(at: temp, withIntermediateDirectories: true)
+            for f in m.files {
+                let dst = temp.appendingPathComponent(f.path)
+                try fm.createDirectory(at: dst.deletingLastPathComponent(), withIntermediateDirectories: true)
+                var data: Data?
+                for root in [webRoot ?? bundledWeb, bundledWeb] {
+                    if let candidate = try? Data(contentsOf: root.appendingPathComponent(f.path)), candidate.count == f.bytes, digest(candidate) == f.sha256 { data = candidate; break }
+                }
+                if data == nil { data = try await otaGet("AURA/Web/" + f.path, limit: f.bytes) }
+                guard let value = data, value.count == f.bytes, digest(value) == f.sha256 else { throw URLError(.cannotDecodeContentData) }
+                try value.write(to: dst, options: .atomic)
+            }
+            try md.write(to: temp.appendingPathComponent("ota-manifest.json"), options: .atomic)
+            if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
+            try fm.moveItem(at: temp, to: target)
+            stage = nil
+            UserDefaults.standard.set(m.revision, forKey: "AuraOTAPending")
+            lastOTAStatus = "Đã tải bản r" + String(m.revision) + ". Áp dụng ngay hoặc mở lại app."
+        } catch {
+            if let stage = stage { try? fm.removeItem(at: stage) }
+            lastOTAStatus = manual ? "Chưa cập nhật được. Vẫn giữ bản offline hiện tại." : "Đang dùng bản offline r" + String(activeRevision)
+        }
+    }
+    private func applyPending() {
+        let pending = UserDefaults.standard.integer(forKey: "AuraOTAPending")
+        guard pending > activeRevision, let root = verifiedRoot(pending) else { lastOTAStatus = "Không có bản cập nhật sẵn sàng."; sendOTAStatus(); return }
+        activeRevision = pending; webRoot = root
+        UserDefaults.standard.set(pending, forKey: "AuraOTAActive")
+        UserDefaults.standard.removeObject(forKey: "AuraOTAPending")
+        lastOTAStatus = "Đã áp dụng bản r" + String(pending)
+        reloadWeb()
+    }
+    private func revertBundled(message: String) {
+        if activeRevision > bundledRevision { UserDefaults.standard.set(activeRevision, forKey: "AuraOTABlocked") }
+        UserDefaults.standard.removeObject(forKey: "AuraOTAActive")
+        UserDefaults.standard.removeObject(forKey: "AuraOTAPending")
+        activeRevision = bundledRevision; webRoot = bundledWeb; lastOTAStatus = message
+        reloadWeb()
     }
     private func report(_ enabled: Bool, _ message: String, sync: Bool = false) {
         let data: [String: Any] = ["enabled": enabled, "message": message, "sync": sync]
