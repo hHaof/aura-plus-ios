@@ -1,0 +1,33 @@
+'use strict';
+const AuraNative=(()=>{
+ const post=(action,data={})=>window.webkit.messageHandlers.aura.postMessage({action,...data});
+ const saved=window.__auraSaved||{};
+ function load(key){if(typeof saved[key]==='string')return saved[key];try{return localStorage.getItem(key)}catch{return null}}
+ function persist(key,value){saved[key]=value;try{localStorage.setItem(key,value)}catch{};post('save',{key,value})}
+ function prefs(){try{return JSON.parse(load('life-rpg-notifications-v1')||'{}')}catch{return {}}}
+ let enabled=window.__auraEnabled===true, status='Chưa bật thông báo iPhone', last='', timer;
+ function events(){
+  const all=[];for(let i=0;i<7;i++)for(const t of AuraSchedule.items(i)){
+   if(!t.enabled)continue;
+   const weekly=t.kind==='workout'||(t.kind==='meal'&&t.id!=='meal-snack');
+   if(!weekly&&i!==0)continue;
+   const slot=MEAL_SLOTS.findIndex(([key])=>'meal-'+key===t.id);
+   const name=slot>=0?MEAL_SLOTS[slot][1]+' · '+(MEAL_PLAN[i][slot]||'Chuối, sữa, sữa chua hoặc đậu phộng'):t.title;
+   all.push({id:t.key+(weekly&&t.kind==='meal'?'-'+i:''),title:name,time:t.time,weekday:weekly?(i+1)%7+1:null});
+  }
+  // Same-minute reminders for the same cadence share one notification.
+  const groups=new Map();for(const t of all){const key=(t.weekday||0)+'-'+t.time;if(groups.has(key)){groups.get(key).title+=' · '+t.title}else groups.set(key,{...t,id:'aura-'+key})}
+  return [...groups.values()].sort((a,b)=>a.id.localeCompare(b.id))
+ }
+ function sync(force=false){if(!enabled||typeof AuraSchedule==='undefined'||typeof state==='undefined')return;const p=prefs(),data={events:events(),seconds:[5,10,20].includes(+p.reminderSeconds)?+p.reminderSeconds:10,sound:p.enabled!==false&&p.kinds?.reminder!==false};const sig=JSON.stringify(data);if(!force&&last===sig)return;last=sig;post('schedule',data)}
+ function queue(){clearTimeout(timer);timer=setTimeout(()=>sync(),200)}
+ function update(v){enabled=!!v.enabled;status=v.message||status;const e=document.getElementById('native-status');if(e)e.textContent=status;const a=document.getElementById('native-enable'),b=document.getElementById('native-disable'),t=document.getElementById('native-test');if(a)a.hidden=enabled;if(b)b.hidden=!enabled;if(t)t.hidden=!enabled;if(v.sync)sync(true)}
+ window.auraNativeStatus=update;
+ window.auraNativeNotification=()=>{if(typeof navigate==='function')navigate('quests')};
+ function markup(){return '<div class="schedule-calendar"><strong>Thông báo iPhone</strong><p class="hint" id="native-status">'+status+'</p><button type="button" class="primary" id="native-enable" '+(enabled?'hidden':'')+'>Bật thông báo nhiệm vụ</button><button type="button" class="secondary" id="native-test" '+(enabled?'':'hidden')+'>Thử chuông sau 5 giây</button><button type="button" class="secondary" id="native-disable" '+(enabled?'':'hidden')+'>Tắt thông báo nhiệm vụ</button><p class="hint">Thông báo được đặt trực tiếp trong iOS, không cần Internet hay Lịch iPhone. Âm báo tùy chỉnh theo Cài đặt AURA+.</p></div>'}
+ document.addEventListener('click',e=>{if(e.target.closest('#native-enable'))post('enable');if(e.target.closest('#native-disable'))post('disable');if(e.target.closest('#native-test')){const p=prefs();post('test',{seconds:[5,10,20].includes(+p.reminderSeconds)?+p.reminderSeconds:10,sound:p.enabled!==false&&p.kinds?.reminder!==false})}});
+ function share(name,value){post('export',{name,value})}
+ function init(){post('status');if(enabled)sync(true)}
+ document.addEventListener('DOMContentLoaded',init);document.addEventListener('change',queue);document.addEventListener('visibilitychange',()=>{if(!document.hidden)post('status')});
+ return {load,persist,queue,sync,markup,share,events}
+})();
