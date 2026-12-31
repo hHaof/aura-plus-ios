@@ -208,3 +208,10 @@ button,a,label,select,input{touch-action:manipulation}
 .task-alarm[hidden]{display:none}
 .task-alarm{position:fixed;z-index:30;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),420px);box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:12px;background:#22382e;border:1px solid #79b38b;color:#eaf8ee;border-radius:15px;box-shadow:0 8px 30px #0006}
 .alarm-mark{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:9px;background:#466a48;color:#e6ffd2;font-size:21px}.task-alarm>div:nth-child(2){flex:1;min-width:0}.task-alarm strong,.task-alarm small{display:block}.task-alarm strong{font-size:14px}.task-alarm small{font-size:12px;color:#b5d5bc;margin-top:4px}.task-alarm button{flex-shrink:0;padding:8px 10px;border:1px solid #759d7d;color:#e6f8e9;background:#334f3a;border-radius:9px;font-size:13px;font-weight:650}.alarm-duration{margin-top:10px}
+
+/* Two-session training routine */
+.workout-session{border:1px solid #324257;border-radius:15px;padding:10px 10px 0;margin:13px 0;background:#162131}
+.workout-session-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0 11px;border-bottom:1px solid #334358}.workout-session-head>div{display:flex;align-items:center;gap:10px}
+.workout-session-head strong{display:block;font-size:15px;color:#dbe9fb}.workout-session-head small{display:block;margin-top:3px;font-size:12px;color:#a5b5cd}
+.workout-session-head .session-icon{width:35px;height:35px;flex:0 0 35px;background:#263a54;color:#b7d4fa}.session-time{font-size:13px;font-weight:700;color:#b9d6fc;white-space:nowrap}
+.workout-session .task:last-child{border-bottom:0}.day-picker button{position:relative}.run-dot{position:absolute;width:5px;height:5px;border-radius:50%;bottom:3px;left:calc(50% - 2.5px);background:#81d8ac}.day-picker button.selected .run-dot{background:#1b4d39}

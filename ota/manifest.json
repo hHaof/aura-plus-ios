@@ -1,11 +1,11 @@
 {
-  "revision": 1,
+  "revision": 2,
   "minNative": 2,
   "files": [
     {
       "path": "app.js",
-      "sha256": "ed10221b28dc9891b376fe5a81a0703c84903b9ef8157d8c2cfb52c3480a82f4",
-      "bytes": 52688
+      "sha256": "4fcbf3eaaec7b034956439cfa9973833bf15fc0d3c7c8f4d8668c32ec1e570f1",
+      "bytes": 54073
     },
     {
       "path": "audio/ambient.m4a",
@@ -169,13 +169,13 @@
     },
     {
       "path": "pro.css",
-      "sha256": "4099fc90d281da9732a113c8cde6d42f2c5f4ef510ee39891a8884406b6f796c",
-      "bytes": 38129
+      "sha256": "e06109f50f8821a3fd20ecb3581f016140568bbb6d7b754cc3c750e4183427bd",
+      "bytes": 39098
     },
     {
       "path": "schedule.js",
-      "sha256": "4f881c4972be758fa5aa14e631bb45fa5860b1314c589e48f0dfc3245abba750",
-      "bytes": 8782
+      "sha256": "c5272a72ef77c12586e8e0bd78aa4e4f0091cb3bff79f16fbd1ca5bbfda2d6b7",
+      "bytes": 8814
     },
     {
       "path": "startup/ios-320x568-2x.png",

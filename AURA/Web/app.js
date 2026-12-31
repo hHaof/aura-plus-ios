@@ -3,15 +3,24 @@ const cats=[{id:'looks',name:'Chỉ số Đẹp trai',color:'#8CB9FA'},{id:'weal
 const KEY='life-rpg-hao-v1';
 const DAYS=['T2','T3','T4','T5','T6','T7','CN'];
 const FULL=['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ Nhật'];
-const basePlan=[
- {title:'Thân trên',items:[['Hít đất / chest press','2 × 8–12 lần',8],['Kéo lưng / row','2 × 8–12 lần',8],['Đẩy vai','2 × 8–12 lần',7],['Cuốn tay trước','2 × 8–12 lần',7],['Đi bộ nhanh','30 phút · tùy sức',15]]},
- {title:'Cardio & linh hoạt',items:[['Đi bộ nhanh / đạp xe','30 phút',20],['Giãn cơ nhẹ','5–10 phút',10]]},
- {title:'Thân dưới',items:[['Squat','2 × 8–12 lần',8],['Lunge','2 × 8–10 lần mỗi bên',8],['Glute bridge','2 × 10–12 lần',7],['Calf raise','2 × 10–15 lần',7]]},
- {title:'Cardio & core',items:[['Đi bộ nhanh / đạp xe','30 phút',15],['Plank','2 × 15–30 giây',8],['Dead bug','2 × 8 lần mỗi bên',7]]},
- {title:'Toàn thân',items:[['Squat','2 × 8–12 lần',8],['Hít đất / chest press','2 × 8–12 lần',8],['Kéo lưng / row','2 × 8–12 lần',7],['Glute bridge','2 × 10–12 lần',7],['Đi bộ nhanh','30 phút · tùy sức',15]]},
- {title:'Cardio nhẹ',items:[['Đi bộ nhanh / đạp xe','30 phút',20],['Giãn cơ & linh hoạt','5–10 phút',10]]},
- {title:'Nghỉ ngơi',items:[]}
-].map((d,i)=>({title:d.title,items:d.items.map((v,j)=>({id:'w'+i+'-'+j,name:v[0],detail:v[1],xp:v[2]}))}));
+const WORKOUT_PLAN_REV=2;
+const runDays=new Set([1,3,5]);
+const strengthDays=new Set([0,2,4]);
+const basePlan=FULL.map((_,i)=>{
+ const run=runDays.has(i),strength=strengthDays.has(i),rest=i===6;
+ const title=strength?'Sức mạnh vừa · chiều hồi phục':run?'Vận động nhẹ · chạy bộ 17:00':'Phục hồi chủ động · tùy sức';
+ const make=(session,normal)=>{
+  const morning=session==='am',prefix=morning?'Sáng':'Chiều',startAt=morning?'05:25':run?'17:35':'17:20';
+  const tasks=normal?[
+   ['Hít đất','3 × 6–10 lần · chừa 2–3 lần',8],['Gập bụng','3 × 8–12 lần · kiểm soát',8],['Jumping jack','3 × 20 giây · nhịp vừa',7],['Back stretch','3 × 20 giây · nhẹ, không nảy',5]
+  ]:[
+   ['Hít đất (tường)','3 × 3–5 lần · rất nhẹ',3],['Gập bụng nhẹ','3 × 4–6 lần · biên độ nhỏ',3],['Jumping jack (step jack)','3 × 15 giây · bước ngang, không nhảy',3],['Back stretch','3 × 15–20 giây · thư giãn',3]
+  ];
+  return tasks.map((v,j)=>({id:'w2-'+i+'-'+session+'-'+j,name:prefix+' · '+v[0],displayName:v[0],detail:v[1],xp:v[2],session,startAt,optional:!normal}))
+ };
+ const items=[...make('am',strength),...(run?[{id:'w2-'+i+'-run',name:'Chạy bộ / đi bộ xen kẽ',displayName:'Chạy bộ / đi bộ xen kẽ',detail:'20–25 phút · nhẹ; 5 phút đầu/cuối đi bộ',xp:12,session:'run',startAt:'17:00'}]:[]),...make('pm',false)];
+ return {title,items}
+});
 const MEAL_PLAN=[
  ['Bánh mì trứng, sữa','Cơm gà, rau','Cơm thịt kho, canh'],
  ['Yến mạch, chuối, sữa','Cơm thịt heo, rau','Cá kho, cơm, rau'],
@@ -72,7 +81,7 @@ const pictograms={
 };
 function glyph(name){return '<svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+(pictograms[name]||pictograms.looks)+'</svg>'}
 function tile(name,extra=''){return '<span class="icon-tile '+extra+'" aria-hidden="true">'+glyph(name)+'</span>'}
-function exerciseIcon(name){const n=name.toLowerCase();return /hít đất|chest press|push.up/.test(n)?'push':/kéo lưng|row/.test(n)?'row':/đẩy vai|shoulder/.test(n)?'shoulder':/cuốn tay|curl/.test(n)?'curl':/squat/.test(n)?'squat':/lunge/.test(n)?'lunge':/glute|bridge/.test(n)?'bridge':/calf/.test(n)?'calf':/plank/.test(n)?'plank':/dead bug|core/.test(n)?'core':/giãn|stretch|linh hoạt/.test(n)?'stretch':/đạp xe|cycling/.test(n)?'cycling':/đi bộ|chạy|cardio/.test(n)?'walk':'looks'}
+function exerciseIcon(name){const n=name.toLowerCase();return /hít đất|chest press|push.up/.test(n)?'push':/kéo lưng|row/.test(n)?'row':/đẩy vai|shoulder/.test(n)?'shoulder':/cuốn tay|curl/.test(n)?'curl':/squat/.test(n)?'squat':/lunge/.test(n)?'lunge':/glute|bridge/.test(n)?'bridge':/calf/.test(n)?'calf':/plank/.test(n)?'plank':/gập bụng|dead bug|core/.test(n)?'core':/jumping jack|step jack/.test(n)?'walk':/giãn|stretch|linh hoạt/.test(n)?'stretch':/đạp xe|cycling/.test(n)?'cycling':/đi bộ|chạy|cardio/.test(n)?'walk':'looks'}
 const channelVisuals={pixel:{initial:'P',color:'#9dd4ff',src:'avatars/pixelman.webp'},rmr:{initial:'R',color:'#d0bbff',src:'avatars/rmr.webp'},black:{initial:'BT',color:'#e1e7ef',src:'avatars/black-t.webp'}};
 function channelAvatar(ch){const v=channelVisuals[ch.id];return '<span class="channel-avatar avatar-'+ch.id+'" style="--avatar:'+v.color+'" aria-hidden="true">'+(v.src?'<img src="'+esc(v.src)+'" alt="">':v.initial)+'</span>'}
 function achievementIcon(a){return a.kind==='streak'?(a.goal===7?'fire':'shield'):a.kind==='videos'?(a.goal===10?'video':'crown'):({days:'steps',workouts:'looks',read:'read',meditate:'meditate',xp:'bolt'}[a.kind]||'trophy')}
@@ -83,10 +92,16 @@ function dateText(d){return new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_C
 function weekday(k=dateKey()){return (new Date(k+'T12:00:00+07:00').getUTCDay()+6)%7}
 function keyFor(c,i,s){return c.id+'-'+i+'-'+s.id}
 function videoTasks(){return channels.flatMap(c=>Array.from({length:c.goal},(_,i)=>stages.map(s=>({id:keyFor(c,i+1,s),name:c.name+(c.goal>1?' video '+(i+1):'')+' · '+s.name,cat:'wealth',xp:s.xp,stage:s.id,base:c.id+'-'+(i+1)}))).flat())}
-function fresh(){return {version:2,name:'Hào',workouts:structuredClone(basePlan),days:{}}}
+function fresh(){return {version:2,workoutPlanRevision:WORKOUT_PLAN_REV,name:'Hào',workouts:structuredClone(basePlan),days:{}}}
 function entry(t,count=1){return {count,cat:t.cat,name:t.name,xp:t.xp}}
 function migrate(old){
- if(old.version===2)return old;
+ if(old.version===2){
+  if((old.workoutPlanRevision||0)<WORKOUT_PLAN_REV){
+   old.previousWorkoutPlan=structuredClone(old.workouts||[]);
+   old.workouts=structuredClone(basePlan);old.workoutPlanRevision=WORKOUT_PLAN_REV;
+  }
+  return old;
+ }
  const next=fresh();next.name=old.name||'Hào';next.days=old.days||{};
  const extras=(old.tasks||[]).filter(t=>t.cat==='looks'&&(t.id!=='workout'||t.name!=='Workout'));
  if(extras.length)for(let i=0;i<6;i++)next.workouts[i].items.push(...extras.map(t=>({id:'extra-'+i+'-'+t.id,name:t.name,detail:'Bài tập riêng',xp:t.xp})));
@@ -100,7 +115,7 @@ function migrate(old){
  return next;
 }
 let state=fresh(),tab='status',toastTimer,viewDay=weekday(),draft=[],editDay=weekday();
-try{const raw=AuraNative.load(KEY);if(raw){const old=JSON.parse(raw);state=migrate(old);if(old.version!==2)AuraNative.persist(KEY,JSON.stringify(state));}}catch(e){}
+try{const raw=AuraNative.load(KEY);if(raw){const old=JSON.parse(raw);state=migrate(old);AuraNative.persist(KEY,JSON.stringify(state));}}catch(e){}
 function day(){return state.days[dateKey()]||{entries:{},minutes:{}}}
 function ensureDay(){const d=state.days[dateKey()]??={entries:{},minutes:{}};d.minutes??={};return d}
 function current(){return day().entries}
@@ -114,7 +129,7 @@ function mealTasks(i=weekday()){
 }
 function nutritionData(){const d=ensureDay();d.nutrition??={};d.nutrition.meals??={};return d.nutrition}
 function waterAmount(k=dateKey()){return Math.max(0,Number(state.days[k]?.nutrition?.water)||0)}
-function todayTasks(){return [...(day().legacyWorkout?[{id:'legacy-workout-done',cat:'looks',legacy:true}]:workoutTasks()),...mealTasks().filter(t=>!t.optional),...videoTasks(),...aura.map(a=>({...a,cat:'aura',id:'minute-'+a.id}))]}
+function todayTasks(){return [...(day().legacyWorkout?[{id:'legacy-workout-done',cat:'looks',legacy:true}]:workoutTasks().filter(t=>!t.optional)),...mealTasks().filter(t=>!t.optional),...videoTasks(),...aura.map(a=>({...a,cat:'aura',id:'minute-'+a.id}))]}
 function isDone(t){return t.legacy||count(t)>0}
 function completed(){return todayTasks().filter(isDone).length}
 function target(){return todayTasks().length}
@@ -128,10 +143,13 @@ function bar(x,step){return '<div class="progress" role="progressbar" aria-label
 function hero(){const x=sum(),l=level(x,300),n=completed(),g=target(),r=rankInfo(l),xp=dayXP(dateKey()),p=g?Math.round(n/g*100):100;return '<section class="hero pro-hero"><div class="hero-content"><div class="hero-meta"><span class="rank-tag">RANK '+r.grade+'</span><span class="hero-rank-name">'+r.title+'</span></div><div class="hero-level"><span>LEVEL</span><strong>'+String(l).padStart(2,"0")+'</strong></div><div class="hero-next">'+(300-x%300)+' XP đến cấp '+(l+1)+'</div><div class="hero-xp"><div class="progress"><div class="fill" style="width:'+x%300/300*100+'%"></div></div><div class="xp-label"><span>'+x%300+' / 300 XP</span><span>'+format(x)+' XP tích lũy</span></div></div></div><div class="rank-emblem" aria-label="Hạng '+r.grade+'"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="rank-shield"><div class="shield-inner"><span>'+r.grade+'</span></div></div><div class="rank-base"></div></div><div class="hero-stats"><div><span>XP hôm nay</span><strong>+'+xp+'</strong></div><div><span>Chuỗi hoạt động</span><strong>'+streak()+' <small>ngày</small></strong></div><div><span>Hoàn thành</span><strong>'+p+'<small>%</small></strong></div></div></section>'}
 function stat(c){const x=sum(c.id),l=level(x,100),tc=todayTasks().filter(t=>t.cat===c.id),done=tc.filter(isDone).length,icon=c.id==='looks'?'strength':c.id==='wealth'?'career':'mind',sub=c.id==='looks'?'Thể chất':c.id==='wealth'?'Sự nghiệp':'Tâm trí';return '<button class="attribute-card" data-go-cat="'+c.id+'" style="--accent:'+c.color+'"><div class="attribute-top">' +tile(c.id,'attr-visual')+ '<span class="attr-level">Lv. '+l+'</span></div><h3>'+c.name.replace("Chỉ số ","")+'</h3><div class="attribute-sub">'+sub+'</div><div class="progress" role="progressbar" aria-label="Kinh nghiệm '+c.name+'" aria-valuenow="'+x%100+'" aria-valuemax="100"><div class="fill" style="width:'+x%100+'%"></div></div><div class="attr-foot"><span>'+x%100+'/100 XP</span><span>'+done+'/'+tc.length+'</span></div></button>'}
 function checkedButton(t,disabled=false){const done=isDone(t);return '<button class="check '+(done?'done':'')+'" data-task="'+esc(t.id)+'" aria-pressed="'+done+'" aria-label="'+(done?'Bỏ hoàn thành ':'Hoàn thành ')+esc(t.name)+'" '+(disabled?'disabled':'')+'>'+(done?'✓':'')+'</button>'}
-function exercise(t,editable){const done=editable&&isDone(t),sets=Number(t.detail.match(/^(\d+)\s*×/)?.[1]||0),logged=day().workoutLogs?.[t.id]?.sets?.filter(s=>s.done).length||0;return '<div class="task '+(done?'done':'')+'">'+tile(exerciseIcon(t.name),'exercise-visual')+'<div class="taskname">'+esc(t.name)+AuraSchedule.badge(t.id,viewDay)+'<span class="points">'+esc(t.detail)+' · +'+t.xp+' XP</span>'+(editable&&sets?'<button class="log-exercise" data-log-exercise="'+t.id+'">'+(logged?logged+'/'+sets+' hiệp · Xem log':'Ghi từng hiệp')+'</button>':'')+'</div>'+(editable?checkedButton(t):'')+'</div>'}
+function exercise(t,editable){const done=editable&&isDone(t),sets=Number(t.detail.match(/^(\d+)\s*×/)?.[1]||0),logged=day().workoutLogs?.[t.id]?.sets?.filter(s=>s.done).length||0;return '<div class="task '+(done?'done':'')+'">'+tile(exerciseIcon(t.name),'exercise-visual')+'<div class="taskname">'+esc(t.displayName||t.name)+AuraSchedule.badge(t.id,viewDay)+'<span class="points">'+esc(t.detail)+' · +'+t.xp+' XP'+(t.optional?' · Phục hồi, tùy sức':'')+'</span>'+(editable&&sets?'<button class="log-exercise" data-log-exercise="'+t.id+'">'+(logged?logged+'/'+sets+' hiệp · Xem log':'Ghi từng hiệp')+'</button>':'')+'</div>'+(editable?checkedButton(t):'')+'</div>'}
 function head(cat,title,stat){return '<div class="quest-head"><h3>'+tile(cat.id,'section-visual')+title+'</h3><span class="goal-count">'+stat+'</span></div>'}
-function workoutGroup(){const c=cats[0],today=weekday(),selected=state.workouts[viewDay],ts=workoutTasks(viewDay),active=viewDay===today,legacy=active&&day().legacyWorkout,done=active?ts.filter(isDone).length:0;
-return '<section class="quest-group workout-group" style="--accent:'+c.color+'">'+head(c,'Đẹp trai',legacy?'Đã ghi nhận':active?done+'/'+ts.length:'Lịch tuần')+'<div class="day-picker" aria-label="Lịch tập theo tuần">'+DAYS.map((d,i)=>'<button data-weekday="'+i+'" class="'+(viewDay===i?'selected ':'')+(today===i?'today':'')+'" aria-pressed="'+(viewDay===i)+'" aria-label="'+FULL[i]+(today===i?' (hôm nay)':'')+'">'+d+'</button>').join('')+'</div><div class="workout-heading"><strong class="with-glyph">'+glyph(ts.length?'looks':'rest')+esc(selected.title)+'</strong><span>'+((active?'Hôm nay':FULL[viewDay]))+'</span></div>'+(legacy?'<p class="hint">Buổi workout hôm nay đã tính XP ở phiên bản trước. Lịch mới được áp dụng từ ngày tiếp theo.</p>':'')+(ts.length?ts.map(t=>exercise(t,active&&!legacy)).join(''):'<div class="rest-note">Ngày nghỉ · phục hồi cơ thể. Không có nhiệm vụ bắt buộc.</div>')+'<p class="hint workout-hint">Mức tập gợi ý; điều chỉnh theo sức và dụng cụ. Khởi động trước khi tập, nghỉ khi cần.</p></section>'}
+function workoutGroup(){
+ const c=cats[0],today=weekday(),selected=state.workouts[viewDay],ts=workoutTasks(viewDay),active=viewDay===today,legacy=active&&day().legacyWorkout,done=active?ts.filter(isDone).length:0;
+ const sessionGroup=(id,label,icon,note)=>{const tasks=ts.filter(t=>(t.session||'am')===id);if(!tasks.length)return '';const times=[...new Set(tasks.map(t=>AuraSchedule.label(t.id,viewDay).split(' · ')[0]))];return '<div class="workout-session"><div class="workout-session-head"><div>'+tile(icon,'session-icon')+'<span><strong>'+label+'</strong><small>'+note+'</small></span></div><span class="session-time">'+esc(times.join(' / '))+'</span></div>'+tasks.map(t=>exercise(t,active&&!legacy)).join('')+'</div>'};
+ return '<section class="quest-group workout-group" style="--accent:'+c.color+'">'+head(c,'Đẹp trai',legacy?'Đã ghi nhận':active?done+'/'+ts.length:'Lịch tuần')+'<div class="day-picker" aria-label="Lịch tập theo tuần">'+DAYS.map((d,i)=>'<button data-weekday="'+i+'" class="'+(viewDay===i?'selected ':'')+(today===i?'today':'')+'" aria-pressed="'+(viewDay===i)+'" aria-label="'+FULL[i]+'">'+d+(ts.length&&runDays.has(i)?'<span class="run-dot" aria-hidden="true"></span>':'')+'</button>').join('')+'</div><div class="workout-heading"><strong class="with-glyph">'+glyph('looks')+esc(selected.title)+'</strong><span>'+(active?'Hôm nay':FULL[viewDay])+'</span></div>'+(legacy?'<p class="hint">Buổi workout hôm nay đã tính XP ở phiên bản trước. Lịch mới áp dụng từ ngày tiếp theo.</p>':'')+sessionGroup('am','Buổi sáng','looks',ts.some(t=>t.session==='am'&&!t.optional)?'4 bài · 3 hiệp · cường độ vừa':'4 bài · 3 hiệp nhẹ, tùy sức')+sessionGroup('run','Chạy bộ','walk','Chạy chậm xen đi bộ')+sessionGroup('pm','Buổi chiều','stretch','4 bài · 3 hiệp nhẹ, tùy sức')+'<p class="hint workout-hint">Khởi động 3–5 phút, nghỉ 45–90 giây giữa hiệp. Buổi nhẹ là tùy sức, có thể bỏ nếu mỏi hoặc đau. Không tập đến kiệt sức; dừng khi chóng mặt hay đau đầu.</p></section>'
+}
 function wealthGroup(){const c=cats[1],all=videoTasks(),posted=all.filter(t=>t.stage==='post'&&isDone(t)).length;return '<section class="quest-group" style="--accent:'+c.color+'">'+head(c,'Đại gia',posted+'/4 video')+channels.map(ch=>{
  let rows=Array.from({length:ch.goal},(_,j)=>{const i=j+1,parts=stages.map(s=>all.find(t=>t.id===keyFor(ch,i,s))),ready=isDone(parts[0])&&isDone(parts[1]),done=isDone(parts[2]);return '<div class="video-row"><div class="video-line"><strong>'+(ch.goal>1?'Video '+i:'Video')+'</strong><span class="sub">'+parts.filter(isDone).length+'/3 · '+parts.filter(isDone).reduce((n,t)=>n+t.xp,0)+'/25 XP</span></div><div class="stage-grid">'+parts.map((p,k)=>'<button class="stage '+(isDone(p)?'done':'')+'" data-task="'+p.id+'" aria-pressed="'+isDone(p)+'" aria-label="'+esc(p.name)+'" '+(k===2&&!ready&&!done?'disabled':'')+'><span class="stage-symbol">'+glyph(stages[k].id)+ (isDone(p)?'<i class="stage-tick">✓</i>':'')+'</span>'+esc(stages[k].name)+AuraSchedule.badge(p.id)+'</button>').join('')+'</div></div>'}).join('');return '<div class="channel"><div class="channel-title"><div class="channel-name">'+channelAvatar(ch)+'<strong>'+ch.name+'</strong></div><span>'+Array.from({length:ch.goal},(_,j)=>current()[keyFor(ch,j+1,stages[2])]?.count||0).reduce((n,x)=>n+x,0)+'/'+ch.goal+' video</span></div>'+rows+'</div>'
 }).join('')+'</section>'}
