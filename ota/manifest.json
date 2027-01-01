@@ -1,5 +1,5 @@
 {
-  "revision": 4,
+  "revision": 5,
   "minNative": 2,
   "files": [
     {
@@ -159,8 +159,8 @@
     },
     {
       "path": "native.js",
-      "sha256": "2d21dbbc3600c997947dbc9ef444276b3473f6170e3a6657186439eedee54971",
-      "bytes": 5168
+      "sha256": "243173f206e7bac7ac004976530987d7cbeefdcaeb621eb2c9c8759ea0769c59",
+      "bytes": 5939
     },
     {
       "path": "notify.js",

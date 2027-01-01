@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'AURA/AppDelegate.swift'
+      - 'scripts/make-priority-alarm.py'
       - 'AURA/Info.plist'
       - 'AURA/Assets.xcassets/**'
       - 'AURA/Sounds/**'
@@ -23,6 +24,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 scripts/make-priority-alarm.py
           xcodebuild -version
           xcodebuild -project AURA.xcodeproj -scheme AURA -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/aura-build" \
@@ -37,17 +39,18 @@ jobs:
           test -f "$APP/Web/index.html"
           test -f "$APP/Web/native.js"
           for n in 5 10 20; do test -f "$APP/alarm${n}.wav"; done
+          test -f "$APP/black-priority.wav"
           file "$APP/AURA" | grep -i 'arm64'
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
           mkdir -p "$RUNNER_TEMP/ipa/Payload" "$GITHUB_WORKSPACE/output"
           ditto "$APP" "$RUNNER_TEMP/ipa/Payload/AURA.app"
           cd "$RUNNER_TEMP/ipa"
-          /usr/bin/zip -qry "$GITHUB_WORKSPACE/output/AURA-plus-1.1-unsigned.ipa" Payload
-          /usr/bin/unzip -t "$GITHUB_WORKSPACE/output/AURA-plus-1.1-unsigned.ipa"
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/output/AURA-plus-1.2-unsigned.ipa" Payload
+          /usr/bin/unzip -t "$GITHUB_WORKSPACE/output/AURA-plus-1.2-unsigned.ipa"
       - name: Downloadable IPA
         uses: actions/upload-artifact@v4
         with:
-          name: AURA-plus-1.1-IPA-unsigned
-          path: output/AURA-plus-1.1-unsigned.ipa
+          name: AURA-plus-1.2-IPA-unsigned
+          path: output/AURA-plus-1.2-unsigned.ipa
           if-no-files-found: error
           retention-days: 7

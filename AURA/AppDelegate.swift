@@ -28,10 +28,10 @@ final class AuraController: UIViewController, WKNavigationDelegate, WKScriptMess
     private var scheduleVersion = 0
     private struct OTAFile: Codable { let path: String; let sha256: String; let bytes: Int }
     private struct OTAManifest: Codable { let revision: Int; let minNative: Int; let files: [OTAFile] }
-    private let nativeBuild = 2
-    private let bundledRevision = 1
+    private let nativeBuild = 3
+    private let bundledRevision = 5
     private let otaBase = URL(string: "https://raw.githubusercontent.com/hHaof/aura-plus-ios/main/")!
-    private var activeRevision = 1
+    private var activeRevision = 5
     private var webRoot: URL?
     private var checkingUpdate = false
     private var checkedOnLaunch = false
@@ -142,7 +142,7 @@ final class AuraController: UIViewController, WKNavigationDelegate, WKScriptMess
     private func installBootScript(_ content: WKUserContentController) {
         var stored: [String: String] = [:]
         for key in storageKeys { stored[key] = load(key) }
-        let boot = "window.__auraSaved=" + json(stored) + ";window.__auraEnabled=" + (enabled ? "true" : "false") + ";window.__auraNativeBuild=2;"
+        let boot = "window.__auraSaved=" + json(stored) + ";window.__auraEnabled=" + (enabled ? "true" : "false") + ";window.__auraNativeBuild=" + String(nativeBuild) + ";"
         content.removeAllUserScripts()
         content.addUserScript(WKUserScript(source: boot, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
@@ -303,8 +303,9 @@ final class AuraController: UIViewController, WKNavigationDelegate, WKScriptMess
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
     }
-    private func sound(_ body: [String: Any]) -> UNNotificationSound? {
+    private func sound(_ body: [String: Any], priority: Bool = false) -> UNNotificationSound? {
         guard body["sound"] as? Bool != false else { return nil }
+        if priority { return UNNotificationSound(named: UNNotificationSoundName(rawValue: "black-priority.wav")) }
         let value = body["seconds"] as? Int ?? 10
         let n = [5, 10, 20].contains(value) ? value : 10
         return UNNotificationSound(named: UNNotificationSoundName(rawValue: "alarm\(n).wav"))
@@ -323,10 +324,11 @@ final class AuraController: UIViewController, WKNavigationDelegate, WKScriptMess
             date.hour = parts[0]; date.minute = parts[1]
             if let weekday = event["weekday"] as? Int, (1...7).contains(weekday) { date.weekday = weekday }
             let content = UNMutableNotificationContent()
-            content.title = "AURA+ · Đến giờ nhiệm vụ"
+            let priority = event["priority"] as? Bool == true
+            content.title = priority ? "AURA+ · ƯU TIÊN SỐ 1" : "AURA+ · Đến giờ nhiệm vụ"
             content.body = String(title.prefix(400))
-            content.sound = sound(body)
-            content.threadIdentifier = "aura-tasks"
+            content.sound = sound(body, priority: priority)
+            content.threadIdentifier = priority ? "aura-black-t" : "aura-tasks"
             let trigger = UNCalendarNotificationTrigger(dateMatching: date, repeats: true)
             requests.append(UNNotificationRequest(identifier: prefix + id, content: content, trigger: trigger))
         }
@@ -349,9 +351,10 @@ final class AuraController: UIViewController, WKNavigationDelegate, WKScriptMess
     private func test(_ body: [String: Any]) {
         guard enabled else { return }
         let content = UNMutableNotificationContent()
-        content.title = "AURA+ · Chuông thử"
-        content.body = "Thông báo cục bộ của iPhone."
-        content.sound = sound(body)
+        let priority = body["priority"] as? Bool == true
+        content.title = priority ? "AURA+ · ƯU TIÊN SỐ 1 (thử chuông)" : "AURA+ · Chuông thử"
+        content.body = priority ? "BLACK T — QUAY VIDEO NGAY." : "Thông báo cục bộ của iPhone."
+        content.sound = sound(body, priority: priority)
         let request = UNNotificationRequest(identifier: "aura-test", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false))
         center.add(request) { [weak self] error in self?.report(true, error == nil ? "Đã đặt chuông thử sau 5 giây. Có thể khóa màn hình." : "Không tạo được chuông thử.") }
     }
