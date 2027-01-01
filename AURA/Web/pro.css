@@ -224,3 +224,17 @@ button,a,label,select,input{touch-action:manipulation}
 .priority-label .glyph{width:13px;height:13px}
 .channel-priority .stage:not(.done):not(:disabled){border-color:#93774e;background:#393327}
 .channel-priority .stage{font-size:12px;white-space:nowrap}
+
+/* Primary objective: filming is deliberately larger than the downstream work. */
+.channel-priority .stage-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.channel-priority .stage.stage-primary{grid-column:1/-1;min-height:84px;display:flex;flex-direction:row;justify-content:flex-start;gap:11px;padding:12px;border-radius:13px;text-align:left;white-space:normal}
+.channel-priority .stage.stage-primary:not(.done){background:linear-gradient(110deg,#eacb90,#cba367);border-color:#f0d5a2;color:#2c2113;box-shadow:0 5px 16px #06090e35}
+.stage-primary .stage-symbol{width:43px;height:43px;flex:0 0 43px;border-radius:11px;background:#3528191a;color:inherit}
+.stage-primary .stage-symbol .glyph{width:27px;height:27px}
+.stage-primary-copy{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.stage-primary-copy .stage-primary-kicker{font-size:10px;letter-spacing:.06em;font-weight:750;text-transform:uppercase;color:inherit}
+.stage-primary-copy strong{font-size:19px;line-height:1.15;font-weight:800}
+.channel-priority .stage-primary .schedule-badge{flex-shrink:0;margin:0;padding:6px 7px;font-size:12px;color:inherit;border-color:currentColor;background:transparent}
+.channel-priority .stage-primary.done{background:#2f4131;border-color:#83a75f;color:#dcf7bc;box-shadow:none}
+.channel-priority .stage-primary.done .stage-symbol{background:#d8f5ac18;color:#dcf7bc}
+@media(max-width:350px){.channel-priority .stage.stage-primary{gap:8px;padding:10px}.stage-primary .stage-symbol{width:36px;height:36px;flex-basis:36px}.stage-primary-copy strong{font-size:17px}.stage-primary-copy .stage-primary-kicker{font-size:9px}}
