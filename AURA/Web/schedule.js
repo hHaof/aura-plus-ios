@@ -5,7 +5,7 @@ const AuraSchedule=(()=>{
   'pixel-1-edit':'07:30','pixel-1-thumb':'09:15','pixel-1-post':'09:30',
   'pixel-2-edit':'09:45','pixel-2-thumb':'11:15','pixel-2-post':'11:30',
   'meal-lunch':'11:45','rmr-1-edit':'13:00','rmr-1-thumb':'14:30','rmr-1-post':'14:45',
-  'meal-snack':'15:00','black-1-edit':'15:15','black-1-thumb':'16:45','black-1-post':'16:55',
+  'meal-snack':'15:00','black-1-shoot':'15:15','black-1-edit':'15:45','black-1-post':'16:55',
   'meal-dinner':'18:30','minute-read':'20:45'
  };
  const TIME=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -21,7 +21,7 @@ const AuraSchedule=(()=>{
    const v=item(t,i,t.startAt||hm(Math.min(start,6*60+35)),'workout',t.session==='run'?25:duration);start+=duration;return v;
   });
   const meals=mealTasks(i).map(t=>item(t,i,DAILY[t.id],'meal',t.optional?10:20));
-  const videos=videoTasks().map(t=>item(t,i,DAILY[t.id],'video',t.stage==='edit'?60:10));
+  const videos=videoTasks().map(t=>item(t,i,DAILY[t.id],'video',t.stage==='edit'?60:t.stage==='shoot'?30:10));
   const mindset=aura.map(a=>item({...a,id:'minute-'+a.id,cat:'aura',detail:a.goal+' phút'},i,DAILY['minute-'+a.id],'aura',a.goal));
   return [...workouts,...meals,...videos,...mindset].sort((a,b)=>a.time.localeCompare(b.time));
  }

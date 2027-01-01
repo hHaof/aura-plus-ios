@@ -215,3 +215,12 @@ button,a,label,select,input{touch-action:manipulation}
 .workout-session-head strong{display:block;font-size:15px;color:#dbe9fb}.workout-session-head small{display:block;margin-top:3px;font-size:12px;color:#a5b5cd}
 .workout-session-head .session-icon{width:35px;height:35px;flex:0 0 35px;background:#263a54;color:#b7d4fa}.session-time{font-size:13px;font-weight:700;color:#b9d6fc;white-space:nowrap}
 .workout-session .task:last-child{border-bottom:0}.day-picker button{position:relative}.run-dot{position:absolute;width:5px;height:5px;border-radius:50%;bottom:3px;left:calc(50% - 2.5px);background:#81d8ac}.day-picker button.selected .run-dot{background:#1b4d39}
+
+/* Black T — primary wealth quest */
+.channel.channel-priority{border:1px solid #95754b;border-radius:15px;background:linear-gradient(145deg,#332e24 0%,#242c37 65%);padding:12px;margin:10px 0 15px}
+.channel-priority .channel-title{margin-bottom:10px}
+.channel-priority .channel-avatar{border-color:#d8b679;box-shadow:0 0 0 3px #b98d5630}
+.channel-priority .priority-label{display:flex;align-items:center;gap:4px;margin-top:4px;color:#f1ce91;font-size:11px;font-weight:700;line-height:1.2}
+.priority-label .glyph{width:13px;height:13px}
+.channel-priority .stage:not(.done):not(:disabled){border-color:#93774e;background:#393327}
+.channel-priority .stage{font-size:12px;white-space:nowrap}
